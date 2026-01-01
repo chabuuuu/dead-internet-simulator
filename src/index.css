@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+@theme {
+  --color-cyber-dark: #0a0a0f;
+  --color-cyber-light: #1a1a2e;
+  --color-cyber-accent: #00f3ff;
+  --color-cyber-secondary: #bc13fe;
+  --color-cyber-text: #e0e0e0;
+  --color-cyber-muted: #8a8a9e;
+
+  --font-mono: "Fira Code", monospace;
+  --font-sans: "Inter", system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  @apply bg-cyber-dark text-cyber-text font-sans antialiased;
+  background-image: 
+    linear-gradient(rgba(10, 10, 15, 0.95), rgba(10, 10, 15, 0.95)),
+    repeating-linear-gradient(0deg, transparent, transparent 2px, #00f3ff 2px, #00f3ff 4px);
+  background-size: 100% 100%, 100% 4px;
+  background: #050508;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  @apply bg-cyber-dark;
+}
+::-webkit-scrollbar-thumb {
+  @apply bg-cyber-light rounded hover:bg-cyber-accent/50;
+}
+
+.glow-text {
+  text-shadow: 0 0 10px rgba(0, 243, 255, 0.5);
+}
+
+.glow-box {
+  box-shadow: 0 0 15px rgba(188, 19, 254, 0.2);
+}
