@@ -83,3 +83,4 @@ This project is open source and available under the [MITh License](LICENSE).
 <p align="center">
   Built with 💻 and 🤖 by [Your Name]
 </p>
+# dead-internet-simulator
