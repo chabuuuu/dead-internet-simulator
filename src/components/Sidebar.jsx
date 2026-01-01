@@ -5,14 +5,15 @@ import { useSimulation } from '../context/SimulationContext';
 import { Sparkles } from 'lucide-react';
 
 const Sidebar = () => {
-  const { apiKey } = useSimulation();
+  const { getApiKeys, apiKeysInput } = useSimulation();
   const [trends, setTrends] = useState([]);
   const [loading, setLoading] = useState(false);
 
   const fetchTrends = async () => {
-    if (apiKey) {
+    const keys = getApiKeys();
+    if (keys.length > 0) {
       setLoading(true);
-      const aiTrends = await generateFakeTrends(apiKey);
+      const aiTrends = await generateFakeTrends(keys);
       setTrends(aiTrends);
       setLoading(false);
     } else {
@@ -26,7 +27,7 @@ const Sidebar = () => {
     // Refresh trends every 60 seconds
     const interval = setInterval(fetchTrends, 60000);
     return () => clearInterval(interval);
-  }, [apiKey]); // Refetch if API key changes
+  }, [apiKeysInput]); // Refetch if API keys change
 
   return (
     <div className="hidden lg:block w-80 pl-8 sticky top-4 h-fit">
@@ -38,7 +39,7 @@ const Sidebar = () => {
         )}
         <h2 className="text-xl font-bold mb-4 text-cyber-accent glow-text flex items-center justify-between">
             What's Happening
-            {apiKey && <Sparkles size={14} className="text-cyber-secondary animate-pulse" />}
+            {getApiKeys().length > 0 && <Sparkles size={14} className="text-cyber-secondary animate-pulse" />}
         </h2>
         <div className="space-y-4">
           {trends.map((trend, index) => (

@@ -13,8 +13,9 @@ const NavItem = ({ icon: Icon, label, active, onClick }) => (
 );
 
 const Navigation = () => {
-    const { apiKey, updateApiKey, toxicityLevel, updateToxicity } = useSimulation();
+    const { apiKeysInput, updateApiKeys, getApiKeys, toxicityLevel, updateToxicity } = useSimulation();
     const [showSettings, setShowSettings] = useState(false);
+    const validKeysCount = getApiKeys().length;
 
   return (
     <div className="hidden sm:flex flex-col items-end xl:items-start w-20 xl:w-64 sticky top-0 h-screen p-4 border-r border-white/5 bg-cyber-dark/50 z-20">
@@ -40,20 +41,23 @@ const Navigation = () => {
         <div className="mt-4 p-4 bg-cyber-light/80 backdrop-blur rounded-xl border border-cyber-accent/20 w-full animate-in fade-in slide-in-from-left-4">
             <h3 className="text-cyber-accent font-bold mb-2 text-sm uppercase tracking-wider">God Mode Controls</h3>
             
-            {/* API Key Input */}
+            {/* API Keys Input */}
             <div className="mb-4">
-                <label className="text-xs text-cyber-muted mb-1 block">Gemini API Key</label>
-                <div className="flex items-center gap-2 bg-black/40 rounded p-2 border border-white/10 focus-within:border-cyber-accent transition-colors">
-                    <Key size={14} className="text-cyber-muted" />
-                    <input 
-                        type="password" 
-                        value={apiKey}
-                        onChange={(e) => updateApiKey(e.target.value)}
-                        placeholder="Paste Key Here"
-                        className="bg-transparent border-none text-xs w-full text-cyber-text focus:ring-0 p-0"
+                <div className="flex justify-between items-baseline mb-1">
+                    <label className="text-xs text-cyber-muted">Gemini API Keys</label>
+                    <span className="text-[10px] text-cyber-accent">{validKeysCount} Loaded</span>
+                </div>
+                <div className="flex items-start gap-2 bg-black/40 rounded p-2 border border-white/10 focus-within:border-cyber-accent transition-colors">
+                    <Key size={14} className="text-cyber-muted mt-1" />
+                    <textarea 
+                        value={apiKeysInput}
+                        onChange={(e) => updateApiKeys(e.target.value)}
+                        placeholder="Paste Keys Here (One per line)"
+                        className="bg-transparent border-none text-xs w-full text-cyber-text focus:ring-0 p-0 h-20 resize-none font-mono"
                     />
                 </div>
-                {!apiKey && <p className="text-[10px] text-red-400 mt-1">Required for AI generation</p>}
+                {validKeysCount === 0 && <p className="text-[10px] text-red-400 mt-1">Required for AI generation</p>}
+                <p className="text-[10px] text-cyber-muted mt-1 opacity-50">Auto-rotates keys on rate limit.</p>
             </div>
 
             {/* Toxicity Slider */}

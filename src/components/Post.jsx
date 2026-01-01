@@ -1,46 +1,81 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Heart, MessageCircle, Share2, MoreHorizontal } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { getRandomPersona, generateComment } from '../utils/personas';
 import { generateBotResponse } from '../services/gemini';
 import { useSimulation } from '../context/SimulationContext';
 
-const Post = ({ content, timestamp }) => {
-  const { apiKey, toxicityLevel } = useSimulation();
-  const [likes, setLikes] = useState(0);
-  const [comments, setComments] = useState([]);
-  const [shares, setShares] = useState(0);
+const Post = ({ post }) => {
+  const { getApiKeys, toxicityLevel, updatePost, addCommentToPost } = useSimulation();
+  const { id, content, timestamp, likes, comments, shares } = post;
+  
+  // Hybrid State: Local likes for smooth 60fps animation, global sync for persistence
+  const [localLikes, setLocalLikes] = useState(likes);
+  const likesRef = useRef(likes);
 
-  // Simulation Simulation
+  // Sync prop to local if it changes from outside (e.g. reload or other tabs in theory)
   useEffect(() => {
-    // 1. Viral Likes Simulation (Unaffected by API, pure dopamine)
+     likesRef.current = likes; // Update ref to avoid reverting during race conditions
+     setLocalLikes(likes);
+  }, [likes]);
+
+  const syncToContext = () => {
+      // Only sync if local value is ahead of prop (simulated growth)
+      if (likesRef.current > post.likes) {
+          updatePost(id, { likes: likesRef.current });
+      }
+  };
+
+  useEffect(() => {
+    // 1. Visual Fast Updates (Local State)
     const likeInterval = setInterval(() => {
-      setLikes(prev => {
-        if (prev > 1500) return prev + Math.floor(Math.random() * 2);
-        return prev + Math.floor(Math.random() * 15);
+      setLocalLikes(prev => {
+        let next;
+        if (prev > 1500) next = prev + Math.floor(Math.random() * 2);
+        else next = prev + Math.floor(Math.random() * 15);
+        
+        likesRef.current = next;
+        return next;
       });
     }, 200);
+    
+    // 2. Sync to Global Store (Slower - every 2s) to avoid unnecesary re-renders/writes
+    const syncInterval = setInterval(syncToContext, 2000);
 
-    // 2. Shares Simulation
+    // 3. Shares Simulation
     const shareInterval = setInterval(() => {
-        if (Math.random() > 0.7) setShares(prev => prev + 1);
+        if (Math.random() > 0.7) {
+            updatePost(id, { shares: (post.shares || 0) + 1 });
+        }
     }, 1000);
 
-    // 3. Comments Simulation
-    const commentTimeouts = [];
+    return () => {
+      clearInterval(likeInterval);
+      clearInterval(syncInterval);
+      clearInterval(shareInterval);
+      syncToContext(); // Final sync
+    };
+  }, []); 
+
+  // 4. Comments Generation
+  useEffect(() => {
+    // Only generate comments if none exist (fresh post)
+    // This prevents re-generation on page reload since comments are persisted
+    if (comments && comments.length > 0) return;
+
     const numComments = Math.floor(Math.random() * 8) + 3;
+    const commentTimeouts = [];
 
     const generateAsyncComment = async (delay) => {
         const timeout = setTimeout(async () => {
             const persona = getRandomPersona();
             let text;
             
-            if (apiKey) {
-                // Helper to simulated network delay even with API
-                const response = await generateBotResponse(apiKey, content, persona, toxicityLevel);
+            const keys = getApiKeys();
+            if (keys.length > 0) {
+                const response = await generateBotResponse(keys, content, persona, toxicityLevel);
                 text = response.text;
             } else {
-                // Fallback to local templates
                 text = generateComment(persona);
             }
 
@@ -50,25 +85,20 @@ const Post = ({ content, timestamp }) => {
                 text,
                 timestamp: 'Just now'
             };
-            setComments(prev => [newComment, ...prev]);
+            
+            addCommentToPost(id, newComment);
 
         }, delay);
         commentTimeouts.push(timeout);
     }
 
-
     for (let i = 0; i < numComments; i++) {
-       // Stagger generation
        const delay = Math.random() * 8000 + 2000; 
        generateAsyncComment(delay);
     }
-
-    return () => {
-      clearInterval(likeInterval);
-      clearInterval(shareInterval);
-      commentTimeouts.forEach(clearTimeout);
-    };
-  }, [apiKey, content, toxicityLevel]); // Re-run if these change? Actually better to just run once per post to avoid dupes.
+    
+    return () => commentTimeouts.forEach(clearTimeout);
+  }, []); // Run once on mount
 
   return (
     <motion.div
@@ -77,7 +107,6 @@ const Post = ({ content, timestamp }) => {
       className="bg-cyber-light/40 backdrop-blur-sm border-b border-white/5 p-4 hover:bg-white/5 transition-colors"
     >
       <div className="flex gap-4">
-        {/* User Avatar */}
         <div className="w-10 h-10 rounded-full bg-cyber-accent flex-shrink-0" />
         
         <div className="flex-1">
@@ -105,7 +134,7 @@ const Post = ({ content, timestamp }) => {
               <div className="p-2 rounded-full group-hover:bg-blue-400/10">
                 <MessageCircle size={18} />
               </div>
-              <span className="text-sm">{comments.length}</span>
+              <span className="text-sm">{comments ? comments.length : 0}</span>
             </button>
             <button className="flex items-center gap-2 group hover:text-green-400 transition-colors">
               <div className="p-2 rounded-full group-hover:bg-green-400/10">
@@ -115,16 +144,16 @@ const Post = ({ content, timestamp }) => {
             </button>
             <button className="flex items-center gap-2 group hover:text-pink-500 transition-colors">
               <div className="p-2 rounded-full group-hover:bg-pink-500/10">
-                <Heart size={18} className={likes > 0 ? "fill-pink-500 text-pink-500" : ""} />
+                <Heart size={18} className={localLikes > 0 ? "fill-pink-500 text-pink-500" : ""} />
               </div>
-              <span className="text-sm min-w-[3ch]">{likes}</span>
+              <span className="text-sm min-w-[3ch]">{localLikes}</span>
             </button>
           </div>
 
           {/* Comments Section */}
           <div className="mt-4 space-y-3">
             <AnimatePresence>
-                {comments.map((comment) => (
+                {comments && comments.map((comment) => (
                     <motion.div
                         key={comment.id}
                         initial={{ opacity: 0, height: 0 }}
